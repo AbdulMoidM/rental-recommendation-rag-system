@@ -39,6 +39,9 @@ artifacts/
 fraud_detection_cascade/artifacts/
 data_transform/bootstrap/
 temp/
+share_assets/
+presentation_assets/
+*.csv
 
 # Local serving artifacts copied from GCS or generated at build time
 web/backend/data/listing_db/**

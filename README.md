@@ -42,7 +42,6 @@ fraud_detection_cascade/
 - `web/frontend/`: Next.js chat and map UI.
 - `docs/`: final designs, run findings, metrics, and architecture notes.
 - `tests/`: Python tests for ETL quality, AI extraction/judge parsing, historical seeding, and schema validation.
-- `presentation_assets/`: small generated diagrams/figures used to explain the system.
 
 Generated datasets, model artifacts, local vector indexes, image caches, build folders, and secret-bearing `.env` files are ignored by Git.
 
@@ -53,7 +52,6 @@ The live Cloud Run frontend/backend and the `gs://big-data-lab-2-project-data-st
 Recommended ways to present it:
 
 - Link to this repository as the source-of-truth portfolio artifact.
-- Use the figures in `presentation_assets/generated/` for screenshots or project writeups.
 - Point reviewers to `docs/final_designs/` for architecture and to `docs/findings/` for measured results.
 - Mention that full rebuilds require fresh rental source data and API keys, while the checked-in tests and fixtures cover the code-level behavior.
 
@@ -193,7 +191,7 @@ The original app was deployed with:
 - Backend: Google Cloud Run
 - Artifact storage: Google Cloud Storage
 
-Those resources are not guaranteed to remain live. For a durable portfolio version, the best next step is to add a short screen recording or static screenshots from the final UI and link them from this README.
+Those school deployment resources are currently not maintained as live infrastructure and should not be treated as a stable production demo. For a durable portfolio version, the best next step is to add a short screen recording or static screenshots from the final UI and link them from this README.
 
 ## Data And Privacy
 
