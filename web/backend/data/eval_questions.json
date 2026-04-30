@@ -1,0 +1,17 @@
+[
+  {
+    "id": "q1",
+    "question": "Find a furnished one-bedroom rental in Vancouver under $2200 with parking if possible.",
+    "rubric": "Should prefer relevant Vancouver listings, mention furnished/parking constraints, and stay grounded in retrieved inventory."
+  },
+  {
+    "id": "q2",
+    "question": "What are some cheaper listings near SFU, and do any look risky based on scam signals?",
+    "rubric": "Should use retrieved prices and locations, and should mention scam signals carefully without overstating certainty."
+  },
+  {
+    "id": "q3",
+    "question": "Compare a couple of rental options for a student who wants utilities included and easy transit access.",
+    "rubric": "Should synthesize multiple retrieved listings and mention utilities/transit details when available."
+  }
+]

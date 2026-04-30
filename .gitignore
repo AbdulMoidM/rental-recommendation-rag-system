@@ -1,0 +1,72 @@
+# OS and editor noise
+.DS_Store
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+dist/
+coverage/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local app environment files
+web/backend/.env
+web/frontend/.env.local
+
+# Generated data, model artifacts, and caches
+artifacts/
+fraud_detection_cascade/artifacts/
+data_transform/bootstrap/
+temp/
+
+# Local serving artifacts copied from GCS or generated at build time
+web/backend/data/listing_db/**
+!web/backend/data/listing_db/.gitkeep
+web/backend/data/vector_index/**
+!web/backend/data/vector_index/.gitkeep
+web/backend/data/survey_benchmark/**
+!web/backend/data/survey_benchmark/.gitkeep
+web/backend/data/synthetic_benchmark/**
+!web/backend/data/synthetic_benchmark/.gitkeep
+
+# Raw scrape outputs and reviewer workbooks
+/PadMapper/
+/Trovit/
+/__init__.py
+/all_rentals.csv
+/rew_rentals.csv
+/_Rental Search Benchmark Survey*
+/golden_set_reviewer_*.csv.csv
+/price_scam_review_manual_reviewed.csv
+/fraud_price_model_latest_outputs_scam_review_queue_manual_reviewed.numbers
+/survey_benchmark_human_rating*
+/survey_benchmark_human_rating*.numbers
+web_scraping/*.csv
+
+# Generated aggregate docs that duplicate the curated docs/findings tree
+docs/final_designs/all_designs_combined.txt
+docs/final_designs/all_docs_and_findings_appended_*.txt
+
+# Generated sharing/deployment conveniences
+share_assets/qr_codes/frontend_live_qr.*

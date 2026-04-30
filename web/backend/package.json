@@ -1,0 +1,22 @@
+{
+  "name": "rag-chatbot-backend",
+  "version": "1.0.0",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "build:index": "node scripts/build-vector-index.js",
+    "dev": "node --watch server.js",
+    "eval:rag": "node scripts/evaluate-rag.js",
+    "eval:survey": "node scripts/run-survey-benchmark.js",
+    "eval:survey:judge": "node scripts/judge-survey-benchmark.js",
+    "eval:synthetic": "node scripts/run-synthetic-benchmark.js",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1",
+    "csv-parse": "^5.6.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}
