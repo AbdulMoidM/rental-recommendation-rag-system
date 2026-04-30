@@ -41,6 +41,7 @@ data_transform/bootstrap/
 temp/
 share_assets/
 presentation_assets/
+docs/
 *.csv
 
 # Local serving artifacts copied from GCS or generated at build time
