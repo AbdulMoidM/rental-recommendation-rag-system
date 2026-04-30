@@ -2,10 +2,6 @@ import pandas as pd
 import numpy as np
 import re
 
-
-# ==========================================================
-# MAIN FEATURE EXTRACTION
-# ==========================================================
 def extract_regex_features(master_df):
 
     df = master_df.copy()
@@ -29,11 +25,9 @@ def extract_regex_features(master_df):
         if col not in df.columns:
             df[col] = None
 
-    # ---------------- CLEAN TEXT ----------------
     blob = df["description"].fillna("").astype(str).str.lower()
     blob_clean = blob.str.replace(",", "", regex=False)
 
-    # normalize words → numbers
     word_to_num = {
         "one": "1", "two": "2", "three": "3",
         "four": "4", "five": "5"
@@ -42,9 +36,6 @@ def extract_regex_features(master_df):
     for w, n in word_to_num.items():
         blob = blob.str.replace(fr"\b{w}\b", n, regex=True)
 
-    # ==========================================================
-    # BEDS
-    # ==========================================================
     beds_regex = r'\b(\d+(?:\.\d+)?)\s*[- ]?(bed(?:room)?s?|bdrm|bd|br)\b'
     beds_extracted = blob.str.extract(beds_regex)[0].astype(float)
 
@@ -74,9 +65,6 @@ def extract_regex_features(master_df):
 
     df.loc[studio_mask, "beds"] = 0
 
-    # ==========================================================
-    # BATHROOMS
-    # ==========================================================
     bath_regex = r'\b(\d+(?:\.\d+)?)\s*[- ]?(bath(?:room)?s?|ba)\b'
     bath_extracted = blob.str.extract(bath_regex)[0].astype(float)
 
@@ -94,17 +82,11 @@ def extract_regex_features(master_df):
         .fillna(bath_extracted)
     )
 
-    # ==========================================================
-    # SQFT
-    # ==========================================================
     sqft_regex = r'\b(\d{3,5})\b\s*(sq\.?\s*ft|sqft|sf|square\s*feet)'
     sqft_extracted = blob_clean.str.extract(sqft_regex)[0].astype(float)
 
     df["sqft"] = df["sqft"].fillna(sqft_extracted)
 
-    # ==========================================================
-    # FLOOR
-    # ==========================================================
     basement_mask = blob.str.contains(r'\bbasement\b', na=False)
     ground_mask = blob.str.contains(r'ground floor|main floor', na=False)
 
@@ -121,9 +103,6 @@ def extract_regex_features(master_df):
 
     df.loc[basement_mask | ground_mask, "floor"] = 0
 
-    # ==========================================================
-    # FURNISHED
-    # ==========================================================
     furnished = np.select(
         [
             blob.str.contains(r'\bunfurnished\b|not furnished', na=False),
@@ -137,9 +116,6 @@ def extract_regex_features(master_df):
         df["is_furnished"].notna(), furnished
     )
 
-    # ==========================================================
-    # UTILITIES
-    # ==========================================================
     utilities = np.select(
         [
             blob.str.contains(r'no utilities included', na=False),
@@ -156,9 +132,6 @@ def extract_regex_features(master_df):
         df["utilities_inc"].notna(), utilities
     )
 
-    # ==========================================================
-    # PARKING
-    # ==========================================================
     parking = np.select(
         [
             blob.str.contains(r'no parking', na=False),
@@ -172,9 +145,6 @@ def extract_regex_features(master_df):
         df["has_parking"].notna(), parking
     )
 
-    # ==========================================================
-    # LAUNDRY
-    # ==========================================================
     laundry = np.select(
         [
             blob.str.contains(r'in[- ]suite|in[- ]unit|ensuite|washer', na=False),
@@ -188,9 +158,6 @@ def extract_regex_features(master_df):
         df["has_laundry"].notna(), laundry
     )
 
-    # ==========================================================
-    # PETS
-    # ==========================================================
     pets = np.select(
         [
             blob.str.contains(r'no pets|no dogs|no cats', na=False),
@@ -206,9 +173,6 @@ def extract_regex_features(master_df):
         df["pets_policy"].notna(), pets
     )
 
-    # ==========================================================
-    # RESTRICTIONS
-    # ==========================================================
     female_only = blob.str.contains(
         r"\bfemale only\b|\bwomen only\b|\bladies only\b|\bfemale students only\b",
         na=False,
@@ -231,10 +195,6 @@ def extract_regex_features(master_df):
 
     return df
 
-
-# ==========================================================
-# EXPAND MULTI-BEDROOM LISTINGS
-# ==========================================================
 def expand_bedroom_ranges(df):
 
     rows = []

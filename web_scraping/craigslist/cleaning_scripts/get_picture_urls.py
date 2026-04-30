@@ -10,7 +10,7 @@ from bs4 import BeautifulSoup
 from datetime import datetime
 import pandas as pd
 from urllib.parse import urljoin
-from craigslist_helpers import extract_pictures, is_page_throttled, is_page_removed, extract_posting_info
+from helpers.craigslist_helpers import extract_pictures, is_page_throttled, is_page_removed, extract_posting_info
       
 BASE = "https://vancouver.craigslist.org"
 DETAILED_CSV_PATH = "../data/detailed_craigslist_rentals.csv"
@@ -59,16 +59,12 @@ def main(max_requests=30, retries=3, wait_time=15):
         throttle_counter += 1
         if throttle_counter > max_requests:
             break
-           
-        # system messages
         sys.stdout.write(f"\rProcessed {throttle_counter} URLs...")
         wait_time = random.uniform(1, 3)
         sys.stdout.write(f"Waiting {wait_time:.2f} seconds...")
         sys.stdout.flush()
         
         time.sleep(wait_time)
-        
-        # try to scrape
         try:
             response = requests.get(url)
             soup = BeautifulSoup(response.text, 'html.parser')
@@ -94,20 +90,12 @@ def main(max_requests=30, retries=3, wait_time=15):
         
         sys.stdout.write(" Request Successful!")
         sys.stdout.flush()
-
-        # get pictures url
         pictures = extract_pictures(soup) 
-        
-        # posting info 
         info = extract_posting_info(soup)
         post_id = info["post_id"]
         posted = info["posted"]
         updated = info["updated"]
-        
-        # add the scraped data to the list
         scrape.append([url, pictures, post_id, posted, updated])
-
-    # if file exists, append to .csv
     print(f"\nTotal URLs scraped: {len(scraped_urls)}")
     print(f"Total valid rows: {len(scrape)}")
     for attempt in range(retries):
@@ -136,5 +124,4 @@ def main(max_requests=30, retries=3, wait_time=15):
 
 if __name__ == "__main__":
     main(max_requests=100)
-
 

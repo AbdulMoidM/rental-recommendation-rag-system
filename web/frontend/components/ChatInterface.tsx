@@ -1,8 +1,5 @@
 "use client";
 
-// Main chat surface for the frontend app.
-// Loaded by web/frontend/app/page.tsx and served with `npm run start`.
-
 import Link from "next/link";
 import { FormEvent, TouchEvent, startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { PromptBubbles } from "./ui/PromptBubbles";

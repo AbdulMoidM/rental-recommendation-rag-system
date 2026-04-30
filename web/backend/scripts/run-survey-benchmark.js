@@ -1,6 +1,3 @@
-// Run the survey-based RAG benchmark and write blinded/base-vs-RAG artifacts.
-// Run from web/backend with: npm run eval:survey
-
 const fs = require("fs");
 const path = require("path");
 

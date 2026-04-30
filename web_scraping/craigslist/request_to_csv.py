@@ -57,16 +57,12 @@ def main(SAVE_PATH, PREVIOUSLY_REQUESTED, TO_BE_REQUESTED, max_requests=30, wait
         throttle_counter += 1
         if throttle_counter > max_requests:
             break
-           
-        # system messages
         sys.stdout.write(f"\rProcessed {throttle_counter} URLs...")
         wait_time = random.uniform(1, 3)
         sys.stdout.write(f"Waiting {wait_time:.2f} seconds...")
         sys.stdout.flush()
         
         time.sleep(wait_time)
-        
-        # try to scrape
         try:
             response = requests.get(url)
             soup = BeautifulSoup(response.text, 'html.parser')
@@ -94,11 +90,7 @@ def main(SAVE_PATH, PREVIOUSLY_REQUESTED, TO_BE_REQUESTED, max_requests=30, wait
             scraped_urls.add(url)
             
         extracted_row = get_row_from_soup(soup, url)
-        
-        # Add the scraped data to the list
         scrape.append(extracted_row)
-    
-    # if file exists, append to .csv
     print(f"\nTotal URLs scraped: {len(scraped_urls)}")
     print(f"Total valid rows: {len(scrape)}")
     save_local_csv(scrape, SAVE_PATH, cols)
@@ -110,8 +102,6 @@ def main(SAVE_PATH, PREVIOUSLY_REQUESTED, TO_BE_REQUESTED, max_requests=30, wait
 if __name__ == "__main__":
     answer = sys.argv[1].lower() if len(sys.argv) > 1 else "n"
     print(f"Upload answer (y/n): {answer}")
-    
-    # request
     SAVE_PATH = "web_scraping/craigslist/data/detailed_craigslist_rentals.csv"
     PREVIOUSLY_REQUESTED = "web_scraping/craigslist/data/scraped_url.csv"
     TO_BE_REQUESTED = "web_scraping/craigslist/data/seen_urls.txt"
@@ -121,9 +111,6 @@ if __name__ == "__main__":
     TO_BE_REQUESTED = add_date_to_filename(TO_BE_REQUESTED)
     
     main(SAVE_PATH, PREVIOUSLY_REQUESTED, TO_BE_REQUESTED, max_requests=100)
-
-    # upload 
-    # upload 
     if answer == "y":
         gcs = GCSHelper()
         BUCKET_NAME = "big-data-lab-2-project-data-store"

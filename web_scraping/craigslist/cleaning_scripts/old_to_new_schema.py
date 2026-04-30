@@ -38,7 +38,6 @@ def main(max_requests=30, retries=3, wait_time=15):
    
     old_csv.columns = old_csv.columns.str.strip()
     img_csv.columns = img_csv.columns.str.strip()
-    # post_id,posted,updated,price,rent_period,title,description,attribute,region,region_code,GPS_coordinate,url,pictures
     cols_new = ["post_id", "posted", "updated", "price", "rent_period", "title", "description", "attribute", "region", "region_code", "GPS_coordinate", "url", "pictures"]
     print("unique urls", old_csv["url"].nunique())
     print("unique urls (img)", img_csv["url"].nunique())
@@ -58,8 +57,6 @@ def main(max_requests=30, retries=3, wait_time=15):
         pass 
         
     print("final unique urls", new_rows["url"].nunique())
-
-    # if file exists, append to .csv
     print(f"Total valid rows: {len(new_rows)}")
     for attempt in range(retries):
         try:

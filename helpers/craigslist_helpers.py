@@ -41,8 +41,6 @@ def save_scraped_url(url, savepath):
         f.write(url + "\n")
         
 def extract_attr(soup):
-    # extracts attributs
-    # returns: list of strings
     attrgroups = soup.find_all('div', class_='attrgroup')
     texts = []
     for attrgroup in attrgroups:
@@ -53,8 +51,6 @@ def extract_attr(soup):
     return texts
 
 def extract_pictures(soup):
-    # extracts urls links to pictures
-    # returns: list of strings 
     script_tag = soup.find('script', string=re.compile(r'var imgList'))
     
     if script_tag:
@@ -69,9 +65,6 @@ def extract_pictures(soup):
     return []
     
 def extract_posting_info(soup):
-    # extracts the 'id" and 'posted', 'updated' dates
-    # returns: dictionary with both dates in YYYY-MM-DD format.
-    
     results = {
         'post_id': "",
         'posted': "",
@@ -102,19 +95,15 @@ def post_id_from_url(url):
     
         
 def get_row_from_soup(soup, url):
-    # extract data from soup
-    # posting info 
     info = extract_posting_info(soup)
     post_id = info["post_id"]
     posted = info["posted"]
     updated = info["updated"]
     
-    # price
     price = clean_price(price_element.get_text(strip=True)) \
         if (price_element := soup.find("span", class_="price")) \
         else None
     
-    # rental period
     rent_period_div = soup.find('div', class_='attr rent_period')
     if rent_period_div:
         rent_period = rent_period_div.find('a').get_text(strip=True) \
@@ -122,11 +111,9 @@ def get_row_from_soup(soup, url):
     else:
         rent_period = None
     
-    # title 
     title_meta = soup.find('title')
     title = title_meta.get_text() if title_meta else None
     
-    # description
     posting_body = soup.find('section', {'id': 'postingbody'})
     if posting_body:
         text = posting_body.get_text(separator=" ", strip=True)
@@ -135,17 +122,14 @@ def get_row_from_soup(soup, url):
         description = None 
         print("Section with id 'postingbody' not found.")
         
-    # attribute 
     attr_texts = extract_attr(soup)
     
-    # region
     region_meta = soup.find('meta', {'name': 'geo.placename'})
     region = region_meta['content'] if region_meta else None
-    # region code 
+
     region_code_meta = soup.find('meta', {'name': 'geo.region'})
     region_code = region_code_meta['content'] if region_code_meta else None
                   
-    # coordinates lat lon
     icbm_meta = soup.find('meta', {'name': 'ICBM'})
     if icbm_meta:
         lat_lon = icbm_meta['content']
@@ -154,18 +138,12 @@ def get_row_from_soup(soup, url):
         lat, lon = None, None
     coord = (lat, lon)
     
-    # pictures 
     pictures = extract_pictures(soup) 
     
     return [post_id, posted, updated, price, rent_period, title, description,
                                       attr_texts, region, region_code, coord, url, pictures]
                                  
 def save_local_csv(ls, save_path, headers, retries=3):
-    """
-    saves csv to save_path with headers
-    if file is not created, create file
-    otherwise append to file 
-    """
     for attempt in range(retries):
         try:
             data = pd.DataFrame(ls, columns=headers)
@@ -193,18 +171,11 @@ def save_local_csv(ls, save_path, headers, retries=3):
             raise
             
 def add_date_to_filename(filename):
-    # takes string and adds date YYYY-MM-DD before file extension
     date_str = datetime.now().strftime("%Y-%m-%d")
     name, extension = filename.rsplit('.', 1)
     return f"{name}_{date_str}.{extension}"
 
 def upload_to_gcs(local_path, bucket_name, bucket_path, destination_name):    
-    """
-    local_path: Path to the file on your machine (e.g., OUT_CSV)
-    bucket_name: Your bucket ID (e.g., 'big-data-lab-2-project-data-store')
-    bucket_path: The folder inside the bucket (e.g., 'data')
-    blob_name: The desired filename (e.g., 'all_rentals.csv')
-    """
     if not os.path.exists(local_path) or os.path.getsize(local_path) == 0:
         print(f"Skipping: {local_path} is missing or empty.")
         return

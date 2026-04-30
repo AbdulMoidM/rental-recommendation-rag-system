@@ -1,6 +1,3 @@
-// Backend API entrypoint for the scam-aware rental assistant.
-// Run from web/backend with: npm run start
-
 const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");

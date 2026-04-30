@@ -49,15 +49,12 @@ def build_lookup_address(row):
     return ", ".join(location_parts) if location_parts else None
 
 def fill_lon_lat(row):
-    # Skip craigslist and airbnb 
     if row.get('source') in ['craigslist', 'airbnb']:
         return row
 
-    # Skip if already filled
     if pd.notna(row.get('latitude')) and pd.notna(row.get('longitude')):
         return row
 
-    # Create lookup address from components
     lookup_address = build_lookup_address(row)
     
     if not lookup_address or lookup_address == ', ':
@@ -77,46 +74,29 @@ def fill_lon_lat(row):
     return row
 
 def deduplicate_by_url(df):
-
-    # Ensure datetime
     df["last_updated"] = pd.to_datetime(df["last_updated"], errors="coerce")
     df["date_posted"] = pd.to_datetime(df["date_posted"], errors="coerce")
 
-    # Create helper flags
     df["_has_update"] = df["last_updated"].notna()
 
-    # Sort priority:
-    # 1. rows WITH last_updated first
-    # 2. latest last_updated
-    # 3. latest date_posted
     df = df.sort_values(
         by=["url", "_has_update", "last_updated", "date_posted"],
         ascending=[True, False, False, False]
     )
 
-    # Keep best row per url
     df = df.drop_duplicates("url", keep="first")
-
-    # Cleanup
     df = df.drop(columns=["_has_update"])
 
     return df
 
 
 def hard_filter(row):
-    """
-    Extract features from description using regex patterns.
-    Fill in columns if they are NaN or empty.
-    For craigslist, also check the attributes column.
-    """
     description = str(row.get('description', '')).lower()
     source = row.get('source', '').lower()
     
-    # For craigslist, parse attributes
     attributes = []
     if source == 'craigslist' and row.get('attribute'):
         try:
-            # The attribute column is a string representation of a list
             attr_str = str(row.get('attribute', ''))
             if attr_str.startswith('[') and attr_str.endswith(']'):
                 attributes = ast.literal_eval(attr_str)
@@ -124,13 +104,10 @@ def hard_filter(row):
         except:
             attributes = []
     
-    # Beds
     if pd.isna(row.get('beds')) or row.get('beds') == '':
-        # Check description
         bed_match = re.search(r'(\d+)\s*(?:bed|br|bedroom)', description)
         if bed_match:
             row['beds'] = int(bed_match.group(1))
-        # Check attributes for craigslist
         elif source == 'craigslist' and attributes:
             for attr in attributes:
                 bed_attr_match = re.search(r'(\d+)br?', attr)
@@ -138,13 +115,10 @@ def hard_filter(row):
                     row['beds'] = int(bed_attr_match.group(1))
                     break
     
-    # Bathrooms
     if pd.isna(row.get('bathrooms')) or row.get('bathrooms') == '':
-        # Check description
         bath_match = re.search(r'(\d+(?:\.\d+)?)\s*(?:bath|ba|bathroom)', description)
         if bath_match:
             row['bathrooms'] = float(bath_match.group(1))
-        # Check attributes for craigslist
         elif source == 'craigslist' and attributes:
             for attr in attributes:
                 bath_attr_match = re.search(r'(\d+(?:\.\d+)?)ba?', attr)
@@ -152,13 +126,10 @@ def hard_filter(row):
                     row['bathrooms'] = float(bath_attr_match.group(1))
                     break
     
-    # Sqft
     if pd.isna(row.get('sqft')) or row.get('sqft') == '':
-        # Check description
         sqft_match = re.search(r'(\d+)\s*(?:sq\s*ft|sqft|square\s*feet|sq\.?\s?ft)', description)
         if sqft_match:
             row['sqft'] = int(sqft_match.group(1))
-        # Check attributes for craigslist
         elif source == 'craigslist' and attributes:
             for attr in attributes:
                 sqft_attr_match = re.search(r'(\d+)\s*(?:sq\s*ft|sqft|ft2?)', attr)
@@ -166,45 +137,37 @@ def hard_filter(row):
                     row['sqft'] = int(sqft_attr_match.group(1))
                     break
     
-    # Is furnished
     if pd.isna(row.get('is_furnished')) or row.get('is_furnished') == '':
         if re.search(r'\bfurnished\b', description) or 'furnished' in attributes:
             row['is_furnished'] = True
         elif re.search(r'\bunfurnished\b', description):
             row['is_furnished'] = False
     
-    # Has parking
     if pd.isna(row.get('has_parking')) or row.get('has_parking') == '':
         if (re.search(r'\bparking\b|\bgarage\b|\bcarport\b', description) or 
             any(attr in ['attached garage', 'detached garage', 'off-street parking', 'garage', 'carport'] for attr in attributes)):
             row['has_parking'] = True
     
-    # Utilities included
     if pd.isna(row.get('utilities_inc')) or row.get('utilities_inc') == '':
         if re.search(r'\butilities\s*(?:included|inc|in)\b|\bhydro\s*(?:included|inc|in)\b|\bheat\s*(?:included|inc|in)\b|\bwater\s*(?:included|inc|in)\b', description):
             row['utilities_inc'] = True
     
-    # Has laundry
     if pd.isna(row.get('has_laundry')) or row.get('has_laundry') == '':
         if (re.search(r'\blaundry\b|\bwasher\b|\bdryer\b|\binsuite\s*laundry\b', description) or 
             any(attr in ['w/d in unit', 'laundry on site', 'laundry in bldg'] for attr in attributes)):
             row['has_laundry'] = True
     
-    # Pets policy
     if pd.isna(row.get('pets_policy')) or row.get('pets_policy') == '':
-        # Check description
         if re.search(r'\bpets?\s*(?:allowed|welcome|ok)\b|\bdog\s*(?:allowed|welcome)\b|\bcat\s*(?:allowed|welcome)\b', description):
             row['pets_policy'] = 'allowed'
         elif re.search(r'\bno\s*pets?\b|\bpets?\s*not\s*allowed\b|\bno\s*dogs?\b|\bno\s*cats?\b', description):
             row['pets_policy'] = 'not allowed'
-        # Check attributes for craigslist
         elif source == 'craigslist' and attributes:
             if any('cats are ok' in attr or 'dogs are ok' in attr for attr in attributes):
                 row['pets_policy'] = 'allowed'
             elif any('no pets' in attr for attr in attributes):
                 row['pets_policy'] = 'not allowed'
     
-    # Floor
     if pd.isna(row.get('floor')) or row.get('floor') == '':
         floor_match = re.search(r'\b(\d+)(?:st|nd|rd|th)\s*floor\b|\bfloor\s*(\d+)\b|\bbasement\b|\bmain\s*floor\b|\bground\s*floor\b', description)
         if floor_match:
@@ -260,10 +223,8 @@ def batch_geocode(df):
         print("New API calls made: 0")
         return df
 
-    # Create address strings only for rows that still need coordinates
     df.loc[mask, '_address'] = df.loc[mask].apply(build_lookup_address, axis=1)
      
-    # Filter valid addresses
     valid_mask = mask & df['_address'].notna() & (df['_address'] != '') & (df['_address'] != ', ')
     unique_addresses = df.loc[valid_mask, '_address'].dropna().unique()
 
@@ -294,7 +255,6 @@ def batch_geocode(df):
 
         new_requests += 1
 
-        # Save every 50 calls (important!)
         if new_requests % 50 == 0:
             save_cache(cache)
             print(f"Saved cache at {new_requests} new requests")
@@ -302,19 +262,16 @@ def batch_geocode(df):
         if new_requests % 100 == 0:
             print(f"{new_requests} new geocodes done")
 
-    # Final save
     save_cache(cache)
 
     print(f"New API calls made: {new_requests}")
     if throttled:
         print("Skipping remaining geocoding requests and continuing to the next pipeline step.")
 
-    # Map back only to rows that were actually geocoded candidates
     coords_series = df.loc[valid_mask, '_address'].map(lambda address: cache.get(address, [None, None]))
     coords_df = pd.DataFrame(coords_series.tolist(), index=df.index[valid_mask], columns=['latitude', 'longitude'])
     df.loc[valid_mask, ['latitude', 'longitude']] = coords_df
 
-    # Clean up temporary column
     df = df.drop(columns=['_address'])
 
     return df

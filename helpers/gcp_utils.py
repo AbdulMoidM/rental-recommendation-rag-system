@@ -7,8 +7,6 @@ DEFAULT_CREDENTIAL_PATH = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "")
 
 
 class GCSHelper:
-    """Small helper for reading and writing files in Google Cloud Storage."""
-
     def __init__(self, credentials_path=DEFAULT_CREDENTIAL_PATH):
         resolved_path = os.path.expanduser(credentials_path) if credentials_path else None
 

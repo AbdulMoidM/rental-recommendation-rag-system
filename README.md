@@ -26,7 +26,7 @@ price model and image-fraud pipeline attach scam-risk signals to the inventory.
 - `web/frontend/`: Next.js chat and map UI.
 - `tests/`: focused unit tests for ETL validation, historical seeding, AI extraction, AI judge parsing, and final quality rules.
 
-Generated datasets, raw scrape outputs, CSVs, model artifacts, vector indexes, image caches, build outputs, and local `.env` files are intentionally excluded from Git.
+Generated datasets, raw scrape outputs, CSVs, model artifacts, vector indexes, image caches, build outputs, and local `.env` files are intentionally excluded from Git. Web-scraped rental data is not retained in this repository for platform-compliance, privacy, and data-minimization reasons.
 
 ## Design Decisions
 
@@ -107,9 +107,23 @@ npm install
 npm run build
 ```
 
-## Reproduction Notes
+## Replication
 
-Fixture/test paths are kept small, but full project regeneration requires fresh rental source data and API credentials.
+This repository contains source code and small tests, not the scraped rental corpus. A full replication needs:
+
+- API credentials for Gemini and any optional evaluation/provider tools.
+- Fresh rental source data gathered in compliance with each source's terms.
+- Either a local curated rental CSV or access to replacement object storage paths.
+- Local generated artifacts for the backend: `web/backend/data/vector_index/latest/` and `web/backend/data/listing_db/latest/listings.sqlite`.
+
+Minimal code checks:
+
+```bash
+python -m unittest discover -s tests -v
+cd web/frontend && npm install && npm run build
+```
+
+Full local rebuild outline:
 
 ETL:
 
@@ -141,6 +155,20 @@ cd web/backend
 npm run build:index
 ```
 
+Local app:
+
+```bash
+cd web/backend
+cp .env.example .env
+npm install
+npm run start
+
+cd ../frontend
+cp .env.local.example .env.local
+npm install
+npm run dev
+```
+
 ## Deployment
 
 The original course deployment used:
@@ -161,7 +189,7 @@ These services are still portfolio/demo infrastructure, not a production deploym
 This repo excludes:
 
 - API keys and local `.env` files
-- raw scraped rental datasets and CSV exports
+- raw scraped rental datasets and CSV exports, including web-scraped listing content
 - local GCS-derived artifacts
 - vector indexes and listing databases
 - generated model outputs and image caches

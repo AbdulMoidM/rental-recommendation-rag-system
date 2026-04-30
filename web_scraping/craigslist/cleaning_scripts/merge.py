@@ -29,28 +29,16 @@ def post_id_from_url(url):
 def clean_dataframe(df):
     if df.empty:
         return df
-
-    # fix post_id if null
     if "post_id" in df.columns:
         mask = df["post_id"].isna()
         df.loc[mask, "post_id"] = df.loc[mask, "url"].apply(post_id_from_url)
-
-    # drop null ids
     df = df[df["post_id"].notna()]
-
-    # convert to int safely
     df["post_id"] = pd.to_numeric(df["post_id"], errors="coerce").astype("Int64")
-
-    # remove duplicates
     df = df.sort_values("updated", ascending=False)
     df = df.drop_duplicates(subset="post_id")
-    
-    # filter date
     df["updated"] = pd.to_datetime(df["updated"], errors="coerce")
     df["posted"] = pd.to_datetime(df["posted"], errors="coerce")
     df["effective_date"] = df["updated"].fillna(df["posted"])
-
-    # Filter by cutoff
     cutoff_ts = pd.Timestamp(cutoff)
     df = df[df["effective_date"] >= cutoff_ts]
 
@@ -64,13 +52,8 @@ def main(max_requests=30, retries=3, wait_time=15):
     except Exception as e:
         print("No previous data found , continuing...")
         pass  
-    # post_id,posted,updated,price,rent_period,title,description,attribute,region,region_code,GPS_coordinate,url,pictures
-   
-    # clean
     old_csv = clean_dataframe(old_csv)
     new_csv = clean_dataframe(new_csv)
-    
-    # keep newest per post_id
     merged = pd.concat([old_csv, new_csv], ignore_index=True)
     merged = (
         merged.sort_values("updated", ascending=True)
@@ -78,8 +61,6 @@ def main(max_requests=30, retries=3, wait_time=15):
               .reset_index(drop=True)
     )
     merged_to_save = merged[cols]
-    
-    # save
     for attempt in range(retries):
         try:
             merged.to_csv(SAVE_PATH, index=False)

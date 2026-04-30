@@ -5,11 +5,6 @@ import hashlib
 import re
 import json
 TODAY = pd.Timestamp.now().normalize()
-
-
-
-# Load and Normalize
-# ========================
 def safe_read_csv(filepath):
     if os.path.exists(filepath):
         return pd.read_csv(filepath)
@@ -103,8 +98,6 @@ def _first_present_row_value(row, *keys):
 def normalize_columns(df):
     if df.empty:
         return df
-
-    # ensure column names are strings BEFORE .str
     df.columns = (
         df.columns.astype(str)
         .str.lower()
@@ -128,9 +121,6 @@ def normalize_url(df):
         df["url"] = None
 
     return df
-    
-# Helper: Generate Hash
-# ========================
 def generate_hash(df, col):
 
     df = df.copy()
@@ -143,11 +133,6 @@ def generate_hash(df, col):
     )
 
     return df
-    
-
-
-# Helper: Clean Price
-# ========================
 def clean_craigslist_price(df):
     if df.empty or "rent_period" not in df.columns:
         return df.copy()
@@ -182,33 +167,21 @@ def clean_multi_price(df):
     df["price"] = pd.to_numeric(df["price"], errors="coerce")
 
     return df
-    
-
-
-# Helper: Type Extraction
-# ========================
 def set_craigslist_type(df):
     def determine_type(row):
         url = str(row.get('url', '')).lower()
         attr_raw = row.get('attribute', [])
-        
-        # Safe evaluation of attributes
         try:
             attributes = set(eval(attr_raw) if isinstance(attr_raw, str) else attr_raw)
         except:
             attributes = set()
-        
-        # Check URL path tags first
         if '/roo/' in url:
             return 'room'
         if '/apa/' in url:
             return 'apartment'
-        
-        # Logic for /sub/ (sublets) with corrected syntax
         if '/sub/' in url:
             if 'room' in attributes:
                 return 'room'
-            # Correct way to check multiple items in a set:
             if any(x in attributes for x in {'apartment', 'loft', 'condo'}):
                 return 'apartment'
             if 'suite' in attributes:
@@ -216,8 +189,6 @@ def set_craigslist_type(df):
             if any(x in attributes for x in {'house', 'townhouse', 'duplex'}):
                 return 'house'
             return 'apartment' # Default fallback for sublets
-
-        # Final Fallback for other URL types (e.g., /vac/, /hou/)
         property_types = {'apartment', 'condo', 'house', 'townhouse', 'duplex', 'loft', 'suite'}
         found = attributes & property_types
         return next(iter(found), 'apartment')
@@ -287,8 +258,6 @@ def set_airbnb_type(df):
 def standardize_type(df):
 
     df = df.copy()
-
-    # Normalize property_type
     type_map = {
         "apartments condos": "apartment",
         "apt/condo": "apartment",
@@ -309,9 +278,6 @@ def standardize_type(df):
     else:
         df["property_type"] = None
     return df
-    
-# Helpers: Date
-# =============================
 def extract_last_updated(row):
 
     source_key = row.get("source", "")
@@ -324,8 +290,6 @@ def extract_last_updated(row):
 
     elif source_key == "airbnb":
         last_updated_val = row.get("end_date")
-
-    # normalize to datetime
     return pd.to_datetime(last_updated_val, errors="coerce")
 
 def extract_date_posted(row):
@@ -355,9 +319,6 @@ def fill_last_updated(df):
     if "last_updated" in df.columns and "date_posted" in df.columns:
         df["last_updated"] = df["last_updated"].fillna(df["date_posted"])
     return df
-    
-# Helper: Address Parsing
-# ========================
 def parse_address_components(location_str, source, property_type, description_str=None):
     """
     Parse address components from location string based on source format.
@@ -375,16 +336,12 @@ def parse_address_components(location_str, source, property_type, description_st
         return {"city": None, "address": None, "unit_number": None}
     
     elif source == "padmapper":
-        # PadMapper parsing rules:
-        # Use description field and find the segment containing street + city.
         if not location_str:
             return {"city": None, "address": None, "unit_number": None, "floor": None}
         
         description = str(location_str)  # location_str is actually description for padmapper
         desc_parts = [p.strip() for p in description.split("|") if p.strip()]
         address_part = None
-
-        # Find the description segment that looks like an address with province/city
         for part in desc_parts:
             if re.search(r'\b(British Columbia|BC)\b', part, re.IGNORECASE):
                 address_part = part
@@ -418,8 +375,6 @@ def parse_address_components(location_str, source, property_type, description_st
         return {"city": None, "address": None, "unit_number": None, "floor": None}
     
     elif source == "rew":
-        # REW address parsing rules:
-        # Split by comma
         parts = [p.strip() for p in location_str.split(",") if p.strip()]
         if parts:
             first_part = parts[0]
@@ -431,7 +386,6 @@ def parse_address_components(location_str, source, property_type, description_st
                     hash_parts = first_part.split("#", 1)
                     address = hash_parts[0].strip()
                     unit_number = hash_parts[1].strip() if len(hash_parts) > 1 else None
-                # Also check if first two words are both numbers (e.g., "123 456 Main St")
                 elif len(words) >= 2 and words[0].isdigit() and words[1].isdigit():
                     unit_number = words[0]
                     address = " ".join(words[1:])
@@ -450,14 +404,11 @@ def parse_address_components(location_str, source, property_type, description_st
         return {"city": None, "address": None, "unit_number": None}
     
     elif source == "trovit":
-        # Trovit location like "Housein V3S 4N7, Surrey, British Columbia Province"
-        # Normalize the property type prefix and parse the remainder
         normalized = re.sub(r'^[A-Za-z]+\s*in\s*', '', location_str, flags=re.IGNORECASE)
         js = parse_full_address(normalized, property_type)
         return {"city": js.get("city"), "address": None, "unit_number": None}
     
     elif source == "airbnb":
-        # Airbnb has no address in raw data, only lat/lon
         return {"city": None, "address": None, "unit_number": None}
     
     else:
@@ -470,18 +421,13 @@ def parse_full_address(address_str, property_type=None):
     """
     if not address_str:
         return {"city": None, "address": None, "unit_number": None}
-    
-    # Remove postal code pattern (Canadian: A1A 1A1)
     address_str = re.sub(r'\b[A-Z]\d[A-Z]\s+\d[A-Z]\d\b', '', address_str).strip()
-    # Also remove condensed postal codes without space (A1A1A1 or similar)
     address_str = re.sub(r'\b[A-Z]\d[A-Z]\d[A-Z]\d\b', '', address_str).strip()
-    # Also remove US postal codes (12345 or 12345-6789)
     address_str = re.sub(r'\b\d{5}(-\d{4})?\b', '', address_str).strip()
     
     parts = [p.strip() for p in address_str.split(",") if p.strip()]
     
     if len(parts) >= 2:
-        # Last part is likely province; second-last is likely city
         last_part = parts[-1]
         province_match = bool(re.search(r'\b(British Columbia|BC)\b', last_part, re.IGNORECASE))
         if province_match and len(parts) >= 2:
@@ -490,17 +436,11 @@ def parse_full_address(address_str, property_type=None):
         else:
             city = last_part
             address_part = ", ".join(parts[:-1])
-        
-        # Validate city is not a postal code (Canadian: A1A 1A1 or XXX XXX)
         postal_code_pattern = r'^\s*[A-Za-z]\d[A-Za-z]\s*\d[A-Za-z]\d\s*$|^\s*\d{5}\s*$'
         if re.match(postal_code_pattern, city):
             city = None
-        
-        # Extract unit number and address
         unit_number = None
         address = address_part.strip() if address_part else None
-        
-        # For apartment property types, extract unit only from "#" notation
         if property_type and str(property_type).strip().lower() == "apartment" and address:
             hash_match = re.match(r'^(.+?)\s*#\s*(.+)$', address)
             if hash_match:
@@ -513,7 +453,6 @@ def parse_full_address(address_str, property_type=None):
             "unit_number": unit_number
         }
     else:
-        # Fallback: treat whole thing as city
         return {"city": address_str, "address": None, "unit_number": None}
 
 def add_address_components(df):
@@ -522,8 +461,6 @@ def add_address_components(df):
     """
     if df.empty:
         return df
-    
-    # Apply parsing to each row
     def get_address_field(row):
         source = row.get("source")
         if source == "padmapper":
@@ -540,8 +477,6 @@ def add_address_components(df):
         ),
         axis=1
     )
-    
-    # Extract components into separate columns
     df = df.copy()
     df["city"] = parsed_components.apply(lambda x: x["city"])
     df["address"] = parsed_components.apply(lambda x: x["address"])
@@ -550,15 +485,10 @@ def add_address_components(df):
     return df
 
 def unify_rows(row):
-    # Source
     source_key = row.get("source", "")
-    # URL
     url = row.get("url")
-    # Price 
     price_val = pd.to_numeric(row.get("price"), errors="coerce")
-    # Property Type
     property_type = row.get("property_type") 
-    # Beds, Baths, Sqft - copy from REW data
     beds_val = None
     baths_val = None
     sqft_val = None
@@ -567,19 +497,14 @@ def unify_rows(row):
         beds_val = pd.to_numeric(row.get("beds"), errors="coerce")
         baths_val = pd.to_numeric(row.get("baths"), errors="coerce")
         sqft_val = pd.to_numeric(row.get("size_sqft"), errors="coerce")
-    
-    # date posted
     raw_date = extract_date_posted(row)
-    # last_updated
     last_updated_val = extract_last_updated(row)
-    # Days on Market
     date_dt = pd.to_datetime(raw_date, errors="coerce")
     days_on_market = (
         (TODAY - date_dt.normalize()).days
         if pd.notnull(date_dt)
         else None
     )
-    # Image URL
     img_val = _first_present_row_value(
         row,
         "pictures",
@@ -615,37 +540,25 @@ def unify_rows(row):
         "url": url,
         "manual_review": False
     })
-
-    
-# Core table
-# ========================
 def build_core_table(cl, kj, rew, tr, pm, abnb):
-
-    # Standardize Monthly Price 
     cl = clean_craigslist_price(cl)
     kj = clean_standard_price(kj)
     rew = clean_standard_price(rew)
     tr = clean_multi_price(tr)
     pm = clean_multi_price(pm)
     abnb = clean_standard_price(abnb)
-
-    # Extract Property type 
     cl = set_craigslist_type(cl)
     kj["property_type"] = kj.get("type") if "type" in kj.columns else None
     rew["property_type"] = rew.get("type") if "type" in rew.columns else None
     tr["property_type"] = tr["location"].astype(str).str.split("in").str[0] if "location" in tr.columns else None
     pm = set_padmapper_type(pm)
     abnb = set_airbnb_type(abnb)
-
-    # Standardize Property type 
     cl = standardize_type(cl)
     kj = standardize_type(kj)
     rew = standardize_type(rew)
     tr = standardize_type(tr)
     pm = standardize_type(pm)
     abnb = standardize_type(abnb)
-
-    # Unify Rows
     combined = pd.concat(
         [cl, kj, rew, tr, pm, abnb],
         ignore_index=True
@@ -653,9 +566,6 @@ def build_core_table(cl, kj, rew, tr, pm, abnb):
     core = combined.apply(unify_rows, axis=1)
 
     return core
-    
-# Location Table
-# ========================
 def build_location_table(dfs):
 
     rows = []
@@ -663,8 +573,6 @@ def build_location_table(dfs):
     for df in dfs:
         if df is None or df.empty:
             continue
-
-        # Add parsed address components
         df = add_address_components(df)
         
         source = df["source"].iloc[0]
@@ -679,21 +587,15 @@ def build_location_table(dfs):
 
             lat = row.get("latitude")
             lon = row.get("longitude")
-            
-            # Set Lon Lat 
             if source == "craigslist" and pd.notnull(row.get("gps_coordinate")):
                 try:
                     coords = ast.literal_eval(str(row["gps_coordinate"]))
                     lat, lon = float(coords[0]), float(coords[1])
                 except:
                     pass
-
-            # Get Address Components (now parsed)
             city = row.get("city")
             address = row.get("address") 
             unit_number = row.get("unit_number")
-            
-            # Extract postal code for specific sources
             postal_code = None
             if source == "trovit":
                 location_str = str(row.get("location", "")).strip()
@@ -709,14 +611,11 @@ def build_location_table(dfs):
                 if address_str:
                     parts = [p.strip() for p in address_str.split(",") if p.strip()]
                     if len(parts) >= 3:
-                        # Last part is postal code
                         postal_code = parts[-1]
             
             city_text = None if pd.isna(city) else str(city).strip()
             address_text = None if pd.isna(address) else str(address).strip()
             unit_text = None if pd.isna(unit_number) else str(unit_number).strip()
-
-            # Build full address for geocoding
             full_address = None
             if address_text and city_text:
                 address_parts = [unit_text, address_text, city_text]
@@ -724,7 +623,6 @@ def build_location_table(dfs):
             elif city_text:
                 full_address = city_text
             else:
-                # Fallback to original logic
                 raw_address = None
                 if source == "craigslist":
                     raw_address = row.get("region")
@@ -739,13 +637,9 @@ def build_location_table(dfs):
                     raw_address = ", ".join(parts) if parts else None
                 
                 full_address = str(raw_address).strip() if raw_address else "Unknown"
-
-            # Trovit cleanup (remove redundant first word)
             if source == "trovit" and full_address and not address:
                 parts = full_address.split(maxsplit=1)
                 full_address = parts[1] if len(parts) > 1 else full_address
-
-            # Date 
             date_posted = extract_date_posted(row)
             last_updated = extract_last_updated(row)
             rows.append({
@@ -766,9 +660,6 @@ def build_location_table(dfs):
     df_master_location = df_master_location.drop_duplicates("url")
 
     return df_master_location
-
-# Metadata Table
-# ========================
 def build_metadata_table(dfs):
 
     processed = []
@@ -810,8 +701,6 @@ def build_metadata_table(dfs):
         return pd.DataFrame(columns=["url", "raw_metadata", "last_updated", "date_posted"])
 
     combined = pd.concat(processed, ignore_index=True)
-
-    # Remove Craigslist QR prefix
     def _clean_raw_metadata(metadata):
         meta = dict(metadata)
         description = meta.get("description")
@@ -827,9 +716,6 @@ def build_metadata_table(dfs):
     combined["raw_metadata"] = combined["raw_metadata"].apply(_clean_raw_metadata)
 
     return combined
-    
-# AirBnB Table
-# ========================
 def build_airbnb_extra_table(df):
 
     def extract_metadata(row):
@@ -879,11 +765,9 @@ def merge_all_tables(keys, tables):
             continue
             
         df = df.copy()
-        # Ensure keys exist
         for k in keys:
             if k not in df.columns:
                 raise ValueError(f"Table {i} missing key: {k}")
-        # Drop duplicates to prevent explosion
         df = df.drop_duplicates(keys)
         cleaned.append(df)
     
@@ -892,7 +776,6 @@ def merge_all_tables(keys, tables):
         
     merged = cleaned[0]
     for i, df in enumerate(cleaned[1:], start=1):
-        # Drop overlapping columns except keys
         overlap = [c for c in df.columns if c in merged.columns and c not in keys]
         if overlap:
             print(f"Dropping overlap from table {i}: {overlap}")
@@ -900,16 +783,10 @@ def merge_all_tables(keys, tables):
         merged = pd.merge(merged, df, on=keys, how="left")
     
     return merged
-   
-# Enforce Schema
-# ===========================
 def enforce_schema(df, cols):
-
-    # add missing columns
     for col in cols:
         if col not in df.columns:
             df[col] = None
-    # reorder
     df = df[cols]
 
     return df

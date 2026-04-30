@@ -94,8 +94,6 @@ def main(OUT_CSV, SEEN_FILE, PREVIOUSLY_SCRAPED):
         pass
         
     scraped_urls = set(saved_csv["url"]) if "url" in saved_csv.columns else set()
-
-    # Open CSV once; append rows as we go
     with open(OUT_CSV, "a", newline="", encoding="utf-8") as fcsv:
         writer = csv.DictWriter(fcsv, fieldnames=FIELDNAMES)
 
@@ -116,17 +114,12 @@ def main(OUT_CSV, SEEN_FILE, PREVIOUSLY_SCRAPED):
                     post_id = post_id_from_url(url)
                     matching_rows = saved_csv[saved_csv["url"] == url]
                     if not matching_rows.empty:
-                        # find latest update date
                         updated_series = pd.to_datetime(matching_rows["updated"], errors="coerce")
                         posted_series = pd.to_datetime(matching_rows["posted"], errors="coerce")
                         combined_series = updated_series.combine_first(posted_series)
                         last_update = combined_series.max()
                         print(f"id:{post_id} is scraped ... last updated on {last_update}")
-                        
-                        # polite delay BEFORE fetching detail page
                         time.sleep(BASE_SLEEP + random.random() * JITTER)
-                        
-                        # scrape for update
                         response = requests.get(url)
                         soup = BeautifulSoup(response.text, "html.parser")
                         
@@ -137,7 +130,6 @@ def main(OUT_CSV, SEEN_FILE, PREVIOUSLY_SCRAPED):
                             updated = pd.to_datetime(info["updated"])
                             
                             if updated > last_update:
-                                # create DataFrame and save
                                 scrape = get_row_from_soup(soup, url)
                                 data = pd.DataFrame([scrape], columns=cols)  # wrap in list for single row
                                 data.to_csv(PREVIOUSLY_SCRAPED, mode='a', header=False, index=False)
@@ -147,8 +139,6 @@ def main(OUT_CSV, SEEN_FILE, PREVIOUSLY_SCRAPED):
                             else:
                                 print(url + " seen before. No updates found")
                                 continue
-
-                # polite delay BEFORE fetching detail page
                 time.sleep(BASE_SLEEP + random.random() * JITTER)
 
                 status = fetch_ad_with_retries(ad, headers=HEADERS, max_tries=6, timeout=25)
@@ -165,12 +155,8 @@ def main(OUT_CSV, SEEN_FILE, PREVIOUSLY_SCRAPED):
                     "title": safe_get(data, "title"),
                     "url": safe_get(data, "url", "link") or url,
                 }
-
-                # append to CSV 
                 writer.writerow(row)
                 fcsv.flush()
-
-                # record as seen 
                 seen.add(url)
                 append_seen(SEEN_FILE, url)
 
@@ -183,8 +169,6 @@ def main(OUT_CSV, SEEN_FILE, PREVIOUSLY_SCRAPED):
 if __name__ == "__main__":
     answer = sys.argv[1].lower() if len(sys.argv) > 1 else "n"
     print(f"Upload answer (y/n): {answer}")
-    
-    # search
     OUT_CSV = "web_scraping/craigslist/data/craigslist_rentals.csv"
     SEEN_FILE = "web_scraping/craigslist/data/seen_urls.txt"
     PREVIOUSLY_SCRAPED = "web_scraping/craigslist/data/detailed_craigslist_rentals.csv"
@@ -194,8 +178,6 @@ if __name__ == "__main__":
     PREVIOUSLY_SCRAPED = add_date_to_filename(PREVIOUSLY_SCRAPED)
 
     main(OUT_CSV, SEEN_FILE, PREVIOUSLY_SCRAPED)
-    
-    # upload 
     if answer == "y":
         gcs = GCSHelper()
         BUCKET_NAME = "big-data-lab-2-project-data-store"

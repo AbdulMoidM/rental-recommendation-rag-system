@@ -1,6 +1,3 @@
-// Rebuild the local retrieval index from curated ETL output and scam metadata.
-// Run from web/backend with: npm run build:index
-
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
